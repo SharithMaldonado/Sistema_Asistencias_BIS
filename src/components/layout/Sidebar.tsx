@@ -18,17 +18,17 @@ export default function Sidebar({
   
   return (
     <aside className={`
-      /* MÓVIL: Fijo abajo, ancho completo de lado a lado, pegado al borde y sin bordes flotantes extra */
-      fixed bottom-0 mt-10 left-0 w-full h-26 bg-white border-t border-slate-200 z-50 flex flex-row items-baseline pt-2 pb-6 justify-around px-2 shadow-xl
+      /* MÓVIL: Fijo abajo, ancho completo, fila horizontal para los iconos */
+      fixed bottom-0 left-0 w-full h-20 bg-white border-t border-slate-200 z-50 flex flex-row items-center justify-around px-2 shadow-xl
       
-      /* PC (md:): Vuelve a ser barra lateral vertical */
-      md:static md:bottom-auto md:left-auto md:right-auto md:h-screen md:w-auto md:rounded-none md:border-t-0 md:border-r md:border-slate-100 md:shadow-none md:py-5 md:px-0
-      ${sidebarAbierto ? 'md:w-64 md:p-5' : 'md:w-20 md:p-3'} 
+      /* PC (md:): Barra lateral vertical con flex-col y padding limpio */
+      md:static md:bottom-auto md:left-auto md:right-auto md:h-screen md:rounded-none md:border-t-0 md:border-r md:border-slate-200/60 md:shadow-none md:flex md:flex-col md:justify-between
+      ${sidebarAbierto ? 'md:w-64 md:p-4' : 'md:w-20 md:p-3'} 
       transition-all duration-300 ease-in-out
     `}>
           
-      {/* ENCABEZADO: Se oculta completamente en móvil (hidden) y reaparece en PC (md:flex) */}
-      <div className="hidden md:block md:space-y-6 w-full">
+      {/* CONTENEDOR SUPERIOR PC: Encabezado y Navegación */}
+      <div className="hidden md:flex md:flex-col md:space-y-6 w-full">
         {sidebarAbierto ? (
           <div className="flex items-center justify-between px-1 py-1">
             <div className="flex items-center gap-2.5 overflow-hidden">
@@ -44,7 +44,7 @@ export default function Sidebar({
             <button 
               type="button"
               onClick={() => setSidebarAbierto(false)}
-              className="p-1.5 hover:bg-slate-100 text-slate-400 hover:text-slate-600 rounded-xl transition shrink-0"
+              className="p-1.5 hover:bg-slate-100 text-slate-400 hover:text-slate-600 rounded-xl transition shrink-0 cursor-pointer"
               title="Colapsar menú"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -57,7 +57,7 @@ export default function Sidebar({
             <button 
               type="button"
               onClick={() => setSidebarAbierto(true)}
-              className="p-2.5 hover:bg-slate-100 text-slate-500 rounded-2xl transition flex items-center justify-center w-full"
+              className="p-2.5 hover:bg-slate-100 text-slate-500 rounded-2xl transition flex items-center justify-center w-full cursor-pointer"
               title="Expandir menú"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -65,20 +65,20 @@ export default function Sidebar({
               </svg>
             </button>
             
-            <div className="px-2 py-1 bg-slate-100 text-blue-700 font-black text-[10px] rounded-lg tracking-wider border border-slate-200/50 shadow-2xs">
+            <div className="px-2 py-1 bg-slate-100 text-blue-700 font-black text-[10px] rounded-lg tracking-wider border border-slate-200/50">
               BIS
             </div>
           </div>
         )}
 
         {/* Menú de PC */}
-        <nav className="space-y-1.5">
+        <nav className="space-y-1.5 w-full">
           {/* Control de Entrada */}
           <button 
             type="button"
             onClick={() => setPestana('entrada')}
             title="Control de Entrada"
-            className={`w-full flex items-center ${sidebarAbierto ? 'justify-start gap-3 px-3.5' : 'justify-center px-0'} py-2.5 rounded-xl font-semibold text-sm transition ${
+            className={`w-full flex items-center ${sidebarAbierto ? 'justify-start gap-3 px-3.5' : 'justify-center px-0'} py-2.5 rounded-xl font-semibold text-sm transition cursor-pointer ${
               pestana === 'entrada' ? 'bg-blue-50/80 text-blue-700 shadow-sm' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-700'
             }`}
           >
@@ -93,7 +93,7 @@ export default function Sidebar({
             type="button"
             onClick={() => setPestana('metricas')}
             title="Métricas y Alertas"
-            className={`w-full flex items-center ${sidebarAbierto ? 'justify-start gap-3 px-3.5' : 'justify-center px-0'} py-2.5 rounded-xl font-semibold text-sm transition ${
+            className={`w-full flex items-center ${sidebarAbierto ? 'justify-start gap-3 px-3.5' : 'justify-center px-0'} py-2.5 rounded-xl font-semibold text-sm transition cursor-pointer ${
               pestana === 'metricas' ? 'bg-blue-50/80 text-blue-700 shadow-sm' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-700'
             }`}
           >
@@ -110,7 +110,7 @@ export default function Sidebar({
             type="button"
             onClick={() => setPestana('personas')}
             title="Personas"
-            className={`w-full flex items-center ${sidebarAbierto ? 'justify-start gap-3 px-3.5' : 'justify-center px-0'} py-2.5 rounded-xl font-semibold text-sm transition ${
+            className={`w-full flex items-center ${sidebarAbierto ? 'justify-start gap-3 px-3.5' : 'justify-center px-0'} py-2.5 rounded-xl font-semibold text-sm transition cursor-pointer ${
               pestana === 'personas' ? 'bg-blue-50/80 text-blue-700 shadow-sm' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-700'
             }`}
           >
@@ -125,7 +125,7 @@ export default function Sidebar({
             type="button"
             onClick={() => setPestana('asistencia')}
             title="Asistencia"
-            className={`w-full flex items-center ${sidebarAbierto ? 'justify-start gap-3 px-3.5' : 'justify-center px-0'} py-2.5 rounded-xl font-semibold text-sm transition ${
+            className={`w-full flex items-center ${sidebarAbierto ? 'justify-start gap-3 px-3.5' : 'justify-center px-0'} py-2.5 rounded-xl font-semibold text-sm transition cursor-pointer ${
               pestana === 'asistencia' ? 'bg-blue-50/80 text-blue-700 shadow-sm' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-700'
             }`}
           >
@@ -180,8 +180,8 @@ export default function Sidebar({
         </button>
       </div>
 
-      {/* Resumen de visitas: Oculto en móvil (hidden), visible solo en PC (md:block) */}
-      <div className="hidden md:block bg-slate-50/80 border border-slate-100 p-2.5 rounded-2xl w-full">
+      {/* Resumen de visitas: Oculto en móvil, adaptado correctamente al ancho de la barra en PC */}
+      <div className="hidden md:block bg-slate-50/80 border border-slate-100 p-2.5 rounded-2xl w-full mt-auto mb-2">
         {sidebarAbierto ? (
           <div className="space-y-2">
             <h4 className="text-xs font-bold text-slate-700 tracking-tight">Resumen de visitas</h4>

@@ -66,10 +66,7 @@ export default function PanelMetricas() {
             Descargar
           </button>
         </div>
-        <div>
-          
-          <p className="text-xs text-slate-400 font-medium">Visualiza métricas clave y exporta reportes detallados</p>
-        </div>
+
       </div>
 
       {/* GRÁFICO DE TENDENCIA */}
