@@ -35,4 +35,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          args: ""
+          tagName: v__VERSION__ # Esto toma automáticamente la versión del tauri.conf.json
+          releaseName: 'Versión __VERSION__'
+          releaseBody: 'Nuevos cambios y actualizaciones automáticas'
+          releaseDraft: false
+          prerelease: false
