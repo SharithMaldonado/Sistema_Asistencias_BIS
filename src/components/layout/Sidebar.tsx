@@ -17,16 +17,21 @@ export default function Sidebar({
 }: SidebarProps) {
   
   return (
-    <aside className={`${
-      sidebarAbierto ? 'w-64 p-5' : 'w-20 p-3'
-    } h-screen sticky top-0 bg-white border-r border-slate-100 flex flex-col justify-between shrink-0 z-20 transition-all duration-300 ease-in-out`}>
+    <aside className={`
+      /* MÓVIL: Fijo abajo, ancho completo de lado a lado, pegado al borde y sin bordes flotantes extra */
+      fixed bottom-0 mt-10 left-0 w-full h-26 bg-white border-t border-slate-200 z-50 flex flex-row items-baseline pt-2 pb-6 justify-around px-2 shadow-xl
       
-      <div className="space-y-6">
-        {/* ENCABEZADO: Unificado para evitar elementos flotantes o amontonados */}
+      /* PC (md:): Vuelve a ser barra lateral vertical */
+      md:static md:bottom-auto md:left-auto md:right-auto md:h-screen md:w-auto md:rounded-none md:border-t-0 md:border-r md:border-slate-100 md:shadow-none md:py-5 md:px-0
+      ${sidebarAbierto ? 'md:w-64 md:p-5' : 'md:w-20 md:p-3'} 
+      transition-all duration-300 ease-in-out
+    `}>
+          
+      {/* ENCABEZADO: Se oculta completamente en móvil (hidden) y reaparece en PC (md:flex) */}
+      <div className="hidden md:block md:space-y-6 w-full">
         {sidebarAbierto ? (
           <div className="flex items-center justify-between px-1 py-1">
             <div className="flex items-center gap-2.5 overflow-hidden">
-              {/* Badge BIS: Fondo gris suave + Texto azul rey */}
               <div className="px-3 py-1.5 bg-slate-100 text-blue-700 font-black text-xs rounded-xl tracking-wider border border-slate-200/60 shrink-0">
                 BIS
               </div>
@@ -48,7 +53,6 @@ export default function Sidebar({
             </button>
           </div>
         ) : (
-          /* Estado Colapsado: Botón y marca BIS unificados en una sola pieza elegante */
           <div className="flex flex-col items-center gap-2 py-1">
             <button 
               type="button"
@@ -61,14 +65,13 @@ export default function Sidebar({
               </svg>
             </button>
             
-            {/* Badge BIS Gris con letras azul rey centrada */}
             <div className="px-2 py-1 bg-slate-100 text-blue-700 font-black text-[10px] rounded-lg tracking-wider border border-slate-200/50 shadow-2xs">
               BIS
             </div>
           </div>
         )}
 
-        {/* Menú de Navegación */}
+        {/* Menú de PC */}
         <nav className="space-y-1.5">
           {/* Control de Entrada */}
           <button 
@@ -134,8 +137,51 @@ export default function Sidebar({
         </nav>
       </div>
 
-      {/* Resumen de visitas */}
-      <div className="bg-slate-50/80 border border-slate-100 p-2.5 rounded-2xl">
+      {/* MÓVIL: Navegación horizontal limpia de iconos únicamente */}
+      <div className="flex md:hidden w-full items-center justify-around">
+        <button 
+          type="button"
+          onClick={() => setPestana('entrada')}
+          className={`p-2.5 rounded-xl transition flex items-center justify-center ${pestana === 'entrada' ? 'text-blue-700 bg-blue-50' : 'text-slate-400'}`}
+        >
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 01-3-3h4a3 3 0 013 3v1" />
+          </svg>
+        </button>
+
+        <button 
+          type="button"
+          onClick={() => setPestana('metricas')}
+          className={`p-2.5 rounded-xl transition flex items-center justify-center ${pestana === 'metricas' ? 'text-blue-700 bg-blue-50' : 'text-slate-400'}`}
+        >
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z" />
+          </svg>
+        </button>
+
+        <button 
+          type="button"
+          onClick={() => setPestana('personas')}
+          className={`p-2.5 rounded-xl transition flex items-center justify-center ${pestana === 'personas' ? 'text-blue-700 bg-blue-50' : 'text-slate-400'}`}
+        >
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+          </svg>
+        </button>
+
+        <button 
+          type="button"
+          onClick={() => setPestana('asistencia')}
+          className={`p-2.5 rounded-xl transition flex items-center justify-center ${pestana === 'asistencia' ? 'text-blue-700 bg-blue-50' : 'text-slate-400'}`}
+        >
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5m-9-6h.008v.008H12v-.008zM12 15h.008v.008H12V15zm0 2.25h.008v.008H12v-.008zM9.75 15h.008v.008H9.75V15zm0 2.25h.008v.008H9.75v-.008zM7.5 15h.008v.008H7.5V15zm0 2.25h.008v.008H7.5v-.008z" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Resumen de visitas: Oculto en móvil (hidden), visible solo en PC (md:block) */}
+      <div className="hidden md:block bg-slate-50/80 border border-slate-100 p-2.5 rounded-2xl w-full">
         {sidebarAbierto ? (
           <div className="space-y-2">
             <h4 className="text-xs font-bold text-slate-700 tracking-tight">Resumen de visitas</h4>

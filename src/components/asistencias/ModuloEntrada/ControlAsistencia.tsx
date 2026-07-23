@@ -22,9 +22,7 @@ export default function ControlAsistencia({
 
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+
 
   useEffect(() => {
     if (busqueda.trim().length < 2) {
@@ -68,7 +66,6 @@ export default function ControlAsistencia({
       setResultados([]);
       setPersonaSeleccionadaFecha(null);
       setFechaPersonalizada('');
-      inputRef.current?.focus();
       onActualizarResumen();
     }
   };
@@ -109,7 +106,7 @@ export default function ControlAsistencia({
         {cargando && <span className="absolute right-4 top-3.5 text-slate-400 text-xs font-semibold animate-pulse">Buscando...</span>}
       </div>
 
-      {/* Resultados con los 2 botones */}
+      {/* Resultados corregidos con flex alineado y seguro para textos largos */}
       {resultados.length > 0 && (
         <div className="w-full max-w-lg bg-white border border-slate-100 rounded-2xl shadow-xl p-2 space-y-2 z-20">
           {resultados.map((persona) => {
@@ -117,13 +114,16 @@ export default function ControlAsistencia({
 
             return (
               <div key={persona.id} className="flex flex-col p-3 hover:bg-slate-50 rounded-xl transition border border-transparent hover:border-slate-100">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-bold text-slate-700 uppercase text-xs">{persona.nombre}</p>
+                <div className="flex items-center justify-between gap-3">
+                  
+                  {/* Nombre y celular con min-w-0 para adaptarse y evitar desarmes */}
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-slate-700 uppercase text-xs truncate">{persona.nombre}</p>
                     <p className="text-[11px] text-slate-400">{persona.celular || 'Sin celular'}</p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  {/* Botones fijos con shrink-0 para que nunca pierdan su tamaño */}
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => {
                         if (estaSeleccionandoFecha) {
@@ -133,17 +133,30 @@ export default function ControlAsistencia({
                         }
                       }}
                       className="px-2.5 py-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold text-xs rounded-lg transition flex items-center gap-1 cursor-pointer"
+                      title={estaSeleccionandoFecha ? 'Cancelar' : 'Seleccionar día'}
                     >
-                      📅 {estaSeleccionandoFecha ? 'Cancelar' : 'Fecha'}
+                      {estaSeleccionandoFecha ? (
+                        <>
+                          <span className="text-sm leading-none">✕</span>
+                          <span className="hidden sm:inline text-[11px]">Cancelar</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>📅</span>
+                          <span>Día</span>
+                        </>
+                      )}
                     </button>
 
                     <button
                       onClick={() => marcarAsistencia(persona.id, persona.nombre)}
                       className="px-3 py-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white font-bold text-xs rounded-lg transition cursor-pointer"
                     >
-                      ✓ Registrar hoy
+                      <span className="sm:hidden">✓ Hoy</span>
+                      <span className="hidden sm:inline">✓ Registrar hoy</span>
                     </button>
                   </div>
+
                 </div>
 
                 {estaSeleccionandoFecha && (
@@ -176,7 +189,7 @@ export default function ControlAsistencia({
         </div>
       )}
 
-      {/* Separador con mayor margen superior e inferior para separar el botón */}
+      {/* Separador */}
       <div className="w-full max-w-lg my-6 relative flex items-center justify-center border-t border-slate-200 z-10">
         <span className="absolute bg-white px-3 text-xs font-bold text-slate-300 uppercase tracking-widest">
           o

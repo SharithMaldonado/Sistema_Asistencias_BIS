@@ -53,20 +53,23 @@ export default function PanelMetricas() {
   return (
     <div className="w-full space-y-6 animate-fade-in pb-8 transition-all duration-300">
       {/* ENCABEZADO */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+      <div className="flex flex-wrap sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+        <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight">DASHBOARD</h2>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => exportarMetricasAExcel(topAsistencias, alertas)}
+            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-600/15 transition-all active:scale-95 cursor-pointer shrink-0"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 16v1a3 3 0 003 3h12a3 3 0 003-3v1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Descargar
+          </button>
+        </div>
         <div>
-          <h2 className="text-lg font-black text-slate-800 uppercase tracking-tight">Panel de Control de Datos</h2>
+          
           <p className="text-xs text-slate-400 font-medium">Visualiza métricas clave y exporta reportes detallados</p>
         </div>
-        <button
-          onClick={() => exportarMetricasAExcel(topAsistencias, alertas)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-600/15 transition-all active:scale-95 cursor-pointer shrink-0"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 16v1a3 3 0 003 3h12a3 3 0 003-3v1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          Exportar a Excel
-        </button>
       </div>
 
       {/* GRÁFICO DE TENDENCIA */}
