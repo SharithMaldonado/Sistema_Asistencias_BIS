@@ -19,7 +19,7 @@ export default function Sidebar({
   return (
     <aside className={`
       /* MÓVIL: Fijo abajo, ancho completo, fila horizontal para los iconos */
-      fixed bottom-0 left-0 w-full h-20 bg-white border-t border-slate-200 z-50 flex flex-row items-center justify-around px-2 shadow-xl
+      fixed bottom-0 left-0 w-full h-28 bg-white border-t border-slate-200 z-50 flex flex-row items-baseline pt-3 pb-6 justify-around px-2 shadow-xl
       
       /* PC (md:): Barra lateral vertical con flex-col y padding limpio */
       md:static md:bottom-auto md:left-auto md:right-auto md:h-screen md:rounded-none md:border-t-0 md:border-r md:border-slate-200/60 md:shadow-none md:flex md:flex-col md:justify-between

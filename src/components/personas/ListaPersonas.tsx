@@ -1,8 +1,8 @@
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import { createPortal } from 'react-dom';
 import PerfilPersona from './PerfilPersona';
-import FiltrosPersonas from './FiltrosPersonas';
+
 import { exportarPersonasAExcel } from '../../utils/exportarExcelUtils';
 import { 
   Asistencia, 
@@ -35,19 +35,7 @@ export default function ListaPersonas() {
   const [orden, setOrden] = useState<{ col: string; asc: boolean }>({ col: 'nombre', asc: true });
   const [pagina, setPagina] = useState(1);
   const itemsPorPagina = 10;
-  const [posicionMenu, setPosicionMenu] = useState({ top: 0, right: 0 });
-  const botonRef = useRef<HTMLButtonElement>(null);
 
-  const abrirSelectorColumnas = () => {
-    if (!mostrarSelectorColumnas && botonRef.current) {
-      const rect = botonRef.current.getBoundingClientRect();
-      setPosicionMenu({
-        top: rect.bottom + 8, // 8px debajo del botón
-        right: window.innerWidth - rect.right
-      });
-    }
-    setMostrarSelectorColumnas(!mostrarSelectorColumnas);
-  };
   // Estado para el modal/menú de columnas visibles (Persistente con localStorage)
   const [mostrarSelectorColumnas, setMostrarSelectorColumnas] = useState(false);
   const [columnasVisibles, setColumnasVisibles] = useState(() => {
