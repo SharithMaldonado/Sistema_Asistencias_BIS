@@ -2,7 +2,7 @@ name: Publicar Actualización
 on:
   push:
     tags:
-    - 'v*'
+      - 'v*'
 
 jobs:
   release:
@@ -34,6 +34,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         with:
           tagName: v__VERSION__ # Esto toma automáticamente la versión del tauri.conf.json
           releaseName: 'Versión __VERSION__'
