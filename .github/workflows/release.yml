@@ -5,6 +5,9 @@ on:
       - 'v*'
 
 jobs:
+  # --------------------------------------------------
+  # 1. COMPILACIÓN PARA WINDOWS (Escritorio)
+  # --------------------------------------------------
   release:
     permissions:
       contents: write
@@ -28,7 +31,7 @@ jobs:
       - name: Instalar dependencias
         run: npm install
 
-      - name: Compilar aplicación con Tauri
+      - name: Compilar aplicación con Tauri (Escritorio)
         uses: tauri-apps/tauri-action@v0
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -37,8 +40,55 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         with:
-          tagName: v__VERSION__ # Esto toma automáticamente la versión del tauri.conf.json
+          tagName: v__VERSION__
           releaseName: 'Versión __VERSION__'
           releaseBody: 'Nuevos cambios y actualizaciones automáticas'
           releaseDraft: false
           prerelease: false
+
+  # --------------------------------------------------
+  # 2. COMPILACIÓN PARA ANDROID (Móvil)
+  # --------------------------------------------------
+  release-android:
+    needs: release # Se ejecuta en paralelo o tras iniciar la release
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar Java / JDK (Requerido para Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Instalar Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar Rust y Target de Android
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Instalar dependencias del proyecto
+        run: npm install
+
+      - name: Compilar APK de Android
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: npx tauri android build
+
+      - name: Adjuntar APK a la Release de GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          files: src-tauri/gen/android/app/build/outputs/apk/release/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
