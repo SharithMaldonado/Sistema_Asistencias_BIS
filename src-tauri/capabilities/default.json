@@ -1,0 +1,13 @@
+{
+  "identifier": "default",
+  "description": "Permisos por defecto de la aplicación",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "dialog:allow-save",
+    "dialog:allow-open",
+    "fs:allow-write-file",
+    "fs:allow-write",
+    "fs:allow-app-write"
+  ]
+}
