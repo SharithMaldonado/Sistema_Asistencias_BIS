@@ -46,13 +46,22 @@ jobs:
   # 2. COMPILACIÓN PARA ANDROID (Móvil)
   # --------------------------------------------------
   release-android:
-    needs: release-windows # Espera a que Windows cree el release formal
+    needs: release-windows
     permissions:
       contents: write
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
+
+      # --- LIMPIEZA DE DISCO EN EL RUNNER ---
+      - name: Limpiar espacio en disco
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android/sdk/ndk-bundle
+          sudo rm -rf /opt/ghc
+          sudo rm -rf "/usr/local/share/boost"
+          sudo docker image prune --all --force || true
 
       - name: Instalar Node.js
         uses: actions/setup-node@v4
@@ -71,8 +80,9 @@ jobs:
       - name: Instalar NDK de Android
         run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "ndk;26.1.10909125"
 
+      # Compilamos únicamente para procesadores ARM de celulares (ahorra ~4 GB de disco)
       - name: Instalar Targets de Rust para Android
-        run: rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi
 
       - name: Instalar dependencias
         run: npm install
@@ -82,7 +92,7 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/26.1.10909125
-        run: npx tauri android build --debug
+        run: npx tauri android build --debug --target aarch64
 
       - name: Subir APK a la Release de GitHub
         uses: softprops/action-gh-release@v2
