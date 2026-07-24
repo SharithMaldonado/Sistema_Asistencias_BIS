@@ -77,21 +77,18 @@ jobs:
       - name: Instalar dependencias
         run: npm install
 
-      - name: Inicializar proyecto Android en CI (si no existía)
-        run: npx tauri android init || true
-
       - name: Compilar APK con Tauri
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/26.1.10909125
-        run: npx tauri android build
+        run: npx tauri android build --debug
 
       - name: Subir APK a la Release de GitHub
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           files: |
-            src-tauri/gen/android/app/build/outputs/apk/release/*.apk
+            src-tauri/gen/android/app/build/outputs/apk/**/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
