@@ -58,7 +58,7 @@ dependencies = [
 
 [[package]]
 name = "asistencias-bis"
-version = "0.1.0"
+version = "0.1.22"
 dependencies = [
  "serde",
  "serde_json",

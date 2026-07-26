@@ -157,7 +157,7 @@ export default function App() {
       <main className="flex-1 flex flex-col justify-between overflow-y-auto relative w-full min-w-0 transition-all duration-300 pb-20 md:pb-0">      
         
         {/* CONTENIDO EXPANDIDO */}
-        <section className="flex-1 px-4 sm:px-10 py-6 w-full flex flex-col items-center justify-center min-w-0">
+        <section className="flex-1 px-4 sm:px-10 py-6 w-full flex flex-col items-center justify-center min-w-0 mt-8 md:mt-0">
           <div className="w-full flex-1 flex flex-col items-center justify-center">
             {(() => {
               switch (pestana) {

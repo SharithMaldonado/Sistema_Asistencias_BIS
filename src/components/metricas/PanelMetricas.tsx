@@ -202,6 +202,15 @@ export default function PanelMetricas() {
 
       <GraficoTendencia historico={historico} />
 
+      {/* Tabla de Ranking colocada antes de los gráficos de dona */}
+      <TablaRanking
+        topAsistencias={topAsistencias}
+        anioSeleccionado={anioSeleccionado}
+        setAnioSeleccionado={setAnioSeleccionado}
+        aniosDisponibles={aniosDisponibles}
+      />
+
+      {/* Gráficos de dona movidos abajo de la Tabla Ranking */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <GraficoGenero hombres={genero.hombres} mujeres={genero.mujeres} />
         <GraficoFidelizacion 
@@ -209,13 +218,6 @@ export default function PanelMetricas() {
           esporadicosList={esporadicosList}
         />
       </div>
-
-      <TablaRanking
-        topAsistencias={topAsistencias}
-        anioSeleccionado={anioSeleccionado}
-        setAnioSeleccionado={setAnioSeleccionado}
-        aniosDisponibles={aniosDisponibles}
-      />
 
       <SeccionAlertas alertas={alertas} />
     </div>

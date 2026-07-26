@@ -80,9 +80,8 @@ export default function GraficoFidelizacion({
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              Nivel de Retención y Fidelidad
+              Nivel de Retención
             </h3>
-            <p className="text-[11px] text-slate-400 font-medium">Presiona en cualquier categoría para ver detalles</p>
           </div>
           <span className="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2.5 py-1 rounded-lg border border-emerald-100">
             Fidelización
