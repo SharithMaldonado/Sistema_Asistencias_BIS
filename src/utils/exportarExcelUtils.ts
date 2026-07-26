@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import { Persona } from '../components/personas/ListaPersonas';
+import type { Persona } from '../types/persona';
 import { 
   calcularAsistenciasMes, 
   calcularAsistenciasAnio, 
