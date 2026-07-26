@@ -1,3 +1,5 @@
+// src/components/metricas/SeccionAlertas.tsx
+
 import { useState, useMemo } from 'react';
 import { AlertaDesercion } from '../../utils/exportarMetricasExcel';
 
@@ -18,7 +20,7 @@ export default function SeccionAlertas({ alertas }: Props) {
 
       // 2. Condición principal: ≥ 20 asistencias en el año Y ≥ 60 días de ausencia (2 meses)
       const tiene20oMasAsistencias = item.total_asistencias_historico >= 20;
-      const ausenteDosMeses = item.dias_ausente >= 60;
+      const ausenteDosMeses = item.dias_ausente >= 30;
 
       return matchBusqueda && tiene20oMasAsistencias && ausenteDosMeses;
     });
@@ -73,16 +75,6 @@ export default function SeccionAlertas({ alertas }: Props) {
 
                   <div className="flex items-center gap-3 text-[11px] text-slate-400">
                     <span>📞 {item.celular || 'Sin celular'}</span>
-                    {item.celular && (
-                      <a
-                        href={`https://wa.me/${item.celular.replace(/[^0-9]/g, '')}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-emerald-600 hover:underline font-bold text-[10px]"
-                      >
-                        Enviar WhatsApp
-                      </a>
-                    )}
                   </div>
                 </div>
 

@@ -156,18 +156,8 @@ export default function App() {
       {/* CONTENEDOR PRINCIPAL QUE EXPANDE AL 100% */}
       <main className="flex-1 flex flex-col justify-between overflow-y-auto relative w-full min-w-0 transition-all duration-300 pb-20 md:pb-0">      
         
-        {/* Notificación flotante global */}
-        {mensaje.texto && (
-          <div className={`fixed top-16 left-1/2 -translate-x-1/2 w-11/12 max-w-md px-5 py-3 rounded-2xl text-xs font-bold text-center shadow-2xl border z-50 transition-all duration-300 animate-fade-in ${
-            mensaje.tipo === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800 shadow-emerald-500/10' :
-            mensaje.tipo === 'warning' ? 'bg-amber-50 border-amber-200 text-amber-800 shadow-amber-500/10' : 'bg-rose-50 border-rose-200 text-rose-800 shadow-rose-500/10'
-          }`}>
-            {mensaje.texto}
-          </div>
-        )}
-
         {/* CONTENIDO EXPANDIDO */}
-        <section className="flex-1 px-4 sm:px-10 py-6 w-full flex flex-col items-center justify-center min-w-0 mt-8 md:mt-0">
+        <section className="flex-1 px-4 sm:px-10 py-6 w-full flex flex-col items-center justify-center min-w-0">
           <div className="w-full flex-1 flex flex-col items-center justify-center">
             {(() => {
               switch (pestana) {
@@ -177,6 +167,7 @@ export default function App() {
                       onNotificacion={mostrarNotificacion}
                       onAbrirModal={() => setModalAbierto(true)}
                       onActualizarResumen={cargarResumenAsistencias}
+                      mensajeGlobal={mensaje}
                     />
                   );
                 case 'metricas':

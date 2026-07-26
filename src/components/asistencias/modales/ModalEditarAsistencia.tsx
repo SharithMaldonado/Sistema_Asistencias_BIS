@@ -1,9 +1,13 @@
+// src/components/asistencias/modales/ModalEditarAsistencia.tsx
+
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../../../lib/supabase';
+import { AsistenciaRegistro } from '../../../types/asistencia';
+import { IconEdit } from '../../common/Icons';
 
 interface Props {
-  asistencia: { id: string; fecha: string; personas?: { nombre: string } };
+  asistencia: AsistenciaRegistro;
   onClose: () => void;
   onGuardado: () => void;
 }
@@ -16,27 +20,78 @@ export default function ModalEditarAsistencia({ asistencia, onClose, onGuardado 
     e.preventDefault();
     setGuardando(true);
     const { error } = await supabase.from('asistencias').update({ fecha }).eq('id', asistencia.id);
-    if (error) alert("Error: " + error.message);
-    else onGuardado();
+    
+    if (error) {
+      alert("Error: " + error.message);
+    } else {
+      onGuardado();
+    }
     setGuardando(false);
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-xl">
-        <div className="space-y-3">
-          <h3 className="text-[12px] font-bold text-slate-900 uppercase tracking-wider">Editar Fecha</h3>
-          <p className="text-xs text-slate-400 font-medium">Asistencia de: {asistencia.personas?.nombre || 'Persona'}</p>
-        </div>
-        <form onSubmit={guardar} className="space-y-4 mt-4">
-          <div className="space-y-3">
-            <input type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 transition" />
+    <div className="modal-overlay">
+      <div className="modal-container-sm animate-fade-in relative">
+        
+        {/* ENCABEZADO CON ÍCONO DE EDICIÓN */}
+        <div className="flex items-start justify-between pb-1">
+          <div className="flex items-center gap-2.5">
+            <div className="icon-box-blue w-8 h-8 rounded-lg">
+              <IconEdit className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                Editar Fecha
+              </h3>
+              <p className="text-[11px] text-slate-400 font-medium">
+                Asistencia de: <strong className="text-slate-700">{asistencia.personas?.nombre || 'Persona'}</strong>
+              </p>
+            </div>
           </div>
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <button type="button" onClick={onClose} className="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-xs rounded-xl transition cursor-pointer">Cancelar</button>
-            <button type="submit" disabled={guardando} className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition shadow-md shadow-blue-600/10 cursor-pointer">{guardando ? 'Guardando...' : 'Guardar'}</button>
+
+          <button 
+            type="button" 
+            onClick={onClose} 
+            className="btn-close-modal" 
+            title="Cerrar"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* FORMULARIO */}
+        <form onSubmit={guardar} className="space-y-4 pt-2">
+          <div>
+            <label className="form-label">Nueva Fecha</label>
+            <input 
+              type="date" 
+              required 
+              value={fecha} 
+              onChange={(e) => setFecha(e.target.value)} 
+              className="form-input" 
+            />
+          </div>
+
+          {/* ACCIONES */}
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+            <button 
+              type="button" 
+              onClick={onClose} 
+              className="btn-secondary"
+              disabled={guardando}
+            >
+              Cancelar
+            </button>
+            <button 
+              type="submit" 
+              disabled={guardando} 
+              className="btn-primary"
+            >
+              {guardando ? 'Guardando...' : 'Guardar'}
+            </button>
           </div>
         </form>
+
       </div>
     </div>,
     document.body

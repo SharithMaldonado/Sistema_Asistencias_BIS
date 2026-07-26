@@ -1,16 +1,28 @@
+// src/components/metricas/GraficoTendencia.tsx
+
 import {
   Chart as ChartJS,
   CategoryScale,
   LinearScale,
-  BarElement,
+  PointElement,
+  LineElement,
   Title,
   Tooltip as ChartTooltip,
-  Legend,
+  Filler,
   ChartOptions
 } from 'chart.js';
-import { Bar } from 'react-chartjs-2';
+import { Line } from 'react-chartjs-2';
+import { IconGrafico } from '../common/Icons';
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Title, ChartTooltip, Legend);
+ChartJS.register(
+  CategoryScale, 
+  LinearScale, 
+  PointElement, 
+  LineElement, 
+  Title, 
+  ChartTooltip, 
+  Filler
+);
 
 export interface HistoricoAsistencia {
   fecha: string;
@@ -28,7 +40,7 @@ export default function GraficoTendencia({ historico }: Props) {
     return fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
   };
 
-  const opcionesGrafico: ChartOptions<'bar'> = {
+  const opcionesGrafico: ChartOptions<'line'> = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
@@ -48,12 +60,22 @@ export default function GraficoTendencia({ historico }: Props) {
     scales: {
       x: { 
         grid: { display: false },
-        ticks: { font: { size: 10, weight: 'normal' }, color: '#94a3b8' }
+        ticks: { font: { size: 10 }, color: '#94a3b8' }
       },
       y: { 
         border: { dash: [4, 4] }, 
         grid: { color: '#f1f5f9' },
-        ticks: { font: { size: 10 }, color: '#94a3b8', stepSize: 1 }
+        ticks: { font: { size: 10 }, color: '#94a3b8', stepSize: 1 },
+        beginAtZero: true
+      }
+    },
+    elements: {
+      point: {
+        radius: 4,
+        hoverRadius: 6,
+        backgroundColor: '#2563eb',
+        borderWidth: 2,
+        borderColor: '#ffffff'
       }
     }
   };
@@ -62,12 +84,12 @@ export default function GraficoTendencia({ historico }: Props) {
     labels: historico.map(item => formatearFechaGrafico(item.fecha)), 
     datasets: [
       {
+        fill: true,
         data: historico.map(item => item.total_asistencias),
-        backgroundColor: '#3b82f6',
-        hoverBackgroundColor: '#2563eb',
-        borderRadius: 8,
-        borderSkipped: false,
-        maxBarThickness: 32,
+        borderColor: '#2563eb',
+        backgroundColor: 'rgba(37, 99, 235, 0.08)',
+        tension: 0, // <--- Con tension: 0 las líneas se conectan rectas e hiperprecisas
+        borderWidth: 2.5,
       },
     ],
   };
@@ -75,27 +97,47 @@ export default function GraficoTendencia({ historico }: Props) {
   const totalHoy = historico[historico.length - 1]?.total_asistencias || 0;
 
   return (
-    <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+    <div className="chart-card-container">
+      {/* SECCIÓN DEL GRÁFICO */}
       <div className="md:col-span-2">
         <div className="flex justify-between items-center mb-4">
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Tendencia de Asistencia Reciente</h3>
-          <span className="text-[10px] bg-blue-50 text-blue-600 font-bold px-2 py-0.5 rounded-md">Últimas fechas</span>
+          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+            Tendencia de Asistencia Reciente
+          </h3>
+          <span className="badge-chart-status">
+            Últimas fechas
+          </span>
         </div>
+        
         <div className="h-48 w-full flex items-center justify-center">
           {historico.length > 0 ? (
-            <Bar options={opcionesGrafico} data={datosGrafico} />
+            <Line options={opcionesGrafico} data={datosGrafico} />
           ) : (
-            <p className="text-xs text-slate-400 font-medium">Sin datos históricos suficientes.</p>
+            <p className="text-xs text-slate-400 font-medium">
+              Sin datos históricos suficientes.
+            </p>
           )}
         </div>
       </div>
 
-      <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100 space-y-4 h-full flex flex-col justify-center">
-        <div>
-          <span className="text-3xl font-black text-slate-900 leading-none">{totalHoy}</span>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-1">Asistencias Última Fecha</p>
+      {/* PANEL LATERAL DE RESUMEN */}
+      <div className="chart-summary-box">
+        <div className="flex items-center gap-3">
+          <div className="icon-box-blue w-8 h-8 rounded-lg shrink-0">
+            <IconGrafico />
+          </div>
+          <div>
+            <span className="text-3xl font-black text-slate-900 leading-none block">
+              {totalHoy}
+            </span>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">
+              Asistencias Última Fecha
+            </p>
+          </div>
         </div>
-        <div className="height: 1px bg-slate-200/60"></div>
+
+        <div className="h-px bg-slate-200/60" />
+
         <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
           Métricas sincronizadas automáticamente según los registros de asistencia de las reuniones.
         </p>

@@ -1,20 +1,23 @@
-import { useEffect, useState } from 'react';
+// src/components/asistencias/ListaAsistencias.tsx
+
+import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import ModalEliminarAsistencia from './modales/ModalEliminarAsistencia';
 import ModalEditarAsistencia from './modales/ModalEditarAsistencia';
-import * as XLSX from 'xlsx';
+import FiltrosAsistencia from './FiltrosAsistencia';
+import { descargarComoExcel } from '../../utils/exportarAsistenciasExcel';
+import { AsistenciaRegistro, FiltroFecha } from '../../types/asistencia';
 
 export default function ListaAsistencias() {
-  const [asistencias, setAsistencias] = useState<any[]>([]);
+  const [asistencias, setAsistencias] = useState<AsistenciaRegistro[]>([]);
   const [busqueda, setBusqueda] = useState('');
-  const [editando, setEditando] = useState<any | null>(null);
-  const [eliminando, setEliminando] = useState<any | null>(null);
+  const [editando, setEditando] = useState<AsistenciaRegistro | null>(null);
+  const [eliminando, setEliminando] = useState<AsistenciaRegistro | null>(null);
   
-  // Estados de paginación
   const [pagina, setPagina] = useState(1);
   const itemsPorPagina = 10;
 
-  const [fechaFiltro, setFechaFiltro] = useState({ 
+  const [fechaFiltro, setFechaFiltro] = useState<FiltroFecha>({ 
     dia: '', 
     mes: '', 
     anio: new Date().getFullYear().toString() 
@@ -24,19 +27,45 @@ export default function ListaAsistencias() {
     cargarDatos();
   }, []);
 
-  // Cada vez que cambie la búsqueda o los filtros, regresamos a la página 1
   useEffect(() => {
     setPagina(1);
   }, [busqueda, fechaFiltro]);
 
   const cargarDatos = async () => {
-    const { data, error } = await supabase
-        .from('asistencias')
-        .select(`id, fecha, personas (nombre)`)
-        .order('fecha', { ascending: false });
-    
-    if (error) console.error("Error al cargar:", error);
-    else setAsistencias(data || []);
+    const todasLasAsistencias: AsistenciaRegistro[] = [];
+    let desde = 0;
+    const paso = 1000;
+    let hayMas = true;
+
+    try {
+      while (hayMas) {
+        const { data, error } = await supabase
+          .from('asistencias')
+          .select(`id, fecha, personas (nombre)`)
+          .order('fecha', { ascending: false })
+          .range(desde, desde + paso - 1);
+
+        if (error) {
+          console.error("Error al cargar asistencias:", error);
+          break;
+        }
+
+        if (data && data.length > 0) {
+          todasLasAsistencias.push(...(data as unknown as AsistenciaRegistro[]));
+          if (data.length < paso) {
+            hayMas = false;
+          } else {
+            desde += paso;
+          }
+        } else {
+          hayMas = false;
+        }
+      }
+
+      setAsistencias(todasLasAsistencias);
+    } catch (err) {
+      console.error("Error inesperado en la carga:", err);
+    }
   };
 
   const formatearFechaLegible = (fechaStr: string) => {
@@ -44,7 +73,6 @@ export default function ListaAsistencias() {
     const [anio, mes, dia] = fechaStr.split('-').map(Number);
     const fecha = new Date(anio, mes - 1, dia);
     
-    // Formato completo para PC (ej. dom, 21 jul 2026)
     const formatoLargo = new Intl.DateTimeFormat('es-ES', {
       weekday: 'short',
       day: 'numeric',
@@ -52,7 +80,6 @@ export default function ListaAsistencias() {
       year: 'numeric'
     });
 
-    // Formato sin día de la semana para móviles (ej. 21 jul 2026)
     const formatoCorto = new Intl.DateTimeFormat('es-ES', {
       day: 'numeric',
       month: 'short',
@@ -65,61 +92,45 @@ export default function ListaAsistencias() {
     };
   };
 
-  const datosFiltrados = asistencias.filter((item) => {
-    const nombreMatch = item.personas?.nombre?.toLowerCase().includes(busqueda.toLowerCase());
-    const [anio, mes, dia] = item.fecha.split('-');
-    const anioMatch = fechaFiltro.anio ? anio === fechaFiltro.anio : true;
-    const mesMatch = fechaFiltro.mes ? mes === fechaFiltro.mes.padStart(2, '0') : true;
-    const diaMatch = fechaFiltro.dia ? dia === fechaFiltro.dia.padStart(2, '0') : true;
-    return nombreMatch && anioMatch && mesMatch && diaMatch;
-  });
+  // Filtrado flexible con Tokenización de palabras
+  const datosFiltrados = useMemo(() => {
+    return asistencias.filter((item) => {
+      const query = busqueda.toLowerCase().trim();
+      let nombreMatch = true;
 
-  // Elementos recortados para la página actual
-  const paginados = datosFiltrados.slice((pagina - 1) * itemsPorPagina, pagina * itemsPorPagina);
-
-  const descargarComoExcel = async () => {
-    try {
-      const datosExcel = datosFiltrados.map(item => ({
-        'Nombre Completo': item.personas?.nombre || 'Sin nombre',
-        'Fecha de Asistencia': item.fecha
-      }));
-
-      const hoja = XLSX.utils.json_to_sheet(datosExcel);
-      const libro = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(libro, hoja, 'Asistencias');
-      hoja['!cols'] = [{ wch: 30 }, { wch: 18 }];
-
-      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
-        const { save } = await import('@tauri-apps/plugin-dialog');
-        const { writeFile } = await import('@tauri-apps/plugin-fs');
-
-        const filePath = await save({
-          defaultPath: 'reporte_asistencia.xlsx',
-          filters: [
-            { name: 'Libro de Excel', extensions: ['xlsx'] }
-          ]
-        });
-
-        if (filePath) {
-          const excelArrayBuffer = XLSX.write(libro, { bookType: 'xlsx', type: 'array' });
-          const bytes = new Uint8Array(excelArrayBuffer);
-          await writeFile(filePath, bytes);
-        }
-      } else {
-        XLSX.writeFile(libro, 'reporte_asistencia.xlsx');
+      if (query) {
+        const palabras = query.split(/\s+/);
+        const nombrePersona = (item.personas?.nombre || '').toLowerCase();
+        nombreMatch = palabras.every(palabra => nombrePersona.includes(palabra));
       }
-    } catch (error) {
-      console.error("Error al exportar archivo Excel:", error);
-    }
-  };
+
+      const [anio, mes, dia] = item.fecha.split('-');
+      const anioMatch = fechaFiltro.anio ? anio === fechaFiltro.anio : true;
+      const mesMatch = fechaFiltro.mes ? mes === fechaFiltro.mes.padStart(2, '0') : true;
+      const diaMatch = fechaFiltro.dia ? dia === fechaFiltro.dia.padStart(2, '0') : true;
+
+      return nombreMatch && anioMatch && mesMatch && diaMatch;
+    });
+  }, [asistencias, busqueda, fechaFiltro]);
+
+  const totalPaginas = Math.ceil(datosFiltrados.length / itemsPorPagina) || 1;
+  const paginados = datosFiltrados.slice((pagina - 1) * itemsPorPagina, pagina * itemsPorPagina);
 
   return (
     <div className="w-full max-w-5xl mx-auto bg-white rounded-3xl border border-slate-100 p-4 sm:p-8 shadow-sm space-y-6 transition-all duration-300">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-slate-900 uppercase tracking-tight">Lista de Asistencia</h2>
+      
+      {/* CABECERA */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-3">
+          <h2 className="text-xl font-bold text-slate-900 uppercase tracking-tight">Lista de Asistencia</h2>
+          <span className="badge-blue">
+            TOTAL : {datosFiltrados.length}
+          </span>
+        </div>
+
         <button 
-          onClick={descargarComoExcel}
-          className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-600/10 transition-all duration-200 active:scale-95 cursor-pointer"
+          onClick={() => descargarComoExcel(datosFiltrados)}
+          className="btn-emerald"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -128,43 +139,19 @@ export default function ListaAsistencias() {
         </button>
       </div>
 
-      <div className="flex flex-col gap-4">
-        {/* Buscador global */}
-        <input 
-          placeholder="Buscar nombre..." 
-          className="w-full p-2.5 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-blue-400 bg-slate-50/50" 
-          value={busqueda} 
-          onChange={(e) => setBusqueda(e.target.value)} 
-        />
+      {/* COMPONENTE DE FILTROS */}
+      <FiltrosAsistencia 
+        busqueda={busqueda}
+        setBusqueda={setBusqueda}
+        fechaFiltro={fechaFiltro}
+        setFechaFiltro={setFechaFiltro}
+      />
 
-        {/* Día, Mes y Año */}
-        <div className="grid grid-cols-3 gap-2">
-          <input 
-            type="number" 
-            placeholder="Día" 
-            className="w-full p-2.5 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-blue-400 bg-slate-50/50 text-center" 
-            onChange={(e) => setFechaFiltro({...fechaFiltro, dia: e.target.value})} 
-          />
-          <input 
-            type="number" 
-            placeholder="Mes" 
-            className="w-full p-2.5 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-blue-400 bg-slate-50/50 text-center" 
-            onChange={(e) => setFechaFiltro({...fechaFiltro, mes: e.target.value})} 
-          />
-          <input 
-            type="number" 
-            placeholder="Año" 
-            defaultValue={fechaFiltro.anio} 
-            className="w-full p-2.5 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-blue-400 bg-slate-50/50 text-center" 
-            onChange={(e) => setFechaFiltro({...fechaFiltro, anio: e.target.value})} 
-          />
-        </div>
-      </div>
-
-      <div className="w-full overflow-x-auto rounded-2xl border border-slate-100/80">
+      {/* TABLA */}
+      <div className="table-container">
         <table className="w-full min-w-full text-left border-collapse table-auto">
           <thead>
-            <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50/60 select-none">
+            <tr className="table-header-row">
               <th className="py-3 px-2.5 sm:px-4 w-32">Fecha</th>
               <th className="py-3 px-2.5 sm:px-4">Persona</th>
               <th className="py-3 px-2.5 sm:px-4 text-right w-28 sm:w-36">Acciones</th>
@@ -182,26 +169,23 @@ export default function ListaAsistencias() {
                 const fechas = formatearFechaLegible(item.fecha);
                 return (
                   <tr key={item.id} className="hover:bg-slate-50/80 transition">
-                    {/* Fecha adaptativa */}
-                    <td className="py-3.5 px-2.5 sm:px-4 text-slate-600 font-medium whitespace-nowrap capitalize">
+                    <td className="table-cell-body text-slate-600 font-medium whitespace-nowrap capitalize">
                       <span className="md:hidden">{fechas.corto}</span>
                       <span className="hidden md:inline">{fechas.largo}</span>
                     </td>
 
-                    {/* Columna de Persona protegida con min-w-0 y truncate */}
-                    <td className="py-3.5 px-2.5 sm:px-4 text-slate-800 font-bold">
+                    <td className="table-cell-body text-slate-800 font-bold">
                       <div className="min-w-0 max-w-[140px] sm:max-w-xs truncate" title={item.personas?.nombre || 'Sin nombre'}>
                         {item.personas?.nombre || 'Sin nombre'}
                       </div>
                     </td>
                     
-                    <td className="py-3.5 px-2.5 sm:px-4 text-right">
+                    <td className="table-cell-body text-right">
                       <div className="flex items-center justify-end gap-1.5 sm:gap-2">
-                        {/* Botón Editar */}
                         <button 
                           onClick={() => setEditando(item)}
                           title="Editar"
-                          className="p-1.5 sm:px-3 sm:py-1.5 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-all cursor-pointer flex items-center justify-center shrink-0"
+                          className="btn-table-action-blue"
                         >
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -209,11 +193,10 @@ export default function ListaAsistencias() {
                           <span className="hidden sm:inline ml-1 text-[10px] font-black uppercase">Editar</span>
                         </button>
 
-                        {/* Botón Eliminar */}
                         <button 
                           onClick={() => setEliminando(item)} 
                           title="Eliminar"
-                          className="p-1.5 sm:px-3 sm:py-1.5 text-red-500 bg-red-50 hover:bg-red-100 rounded-lg transition-all cursor-pointer flex items-center justify-center shrink-0"
+                          className="btn-table-action-red"
                         >
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -230,25 +213,28 @@ export default function ListaAsistencias() {
         </table>
       </div>
 
-      {/* Controles de Paginación */}
-      <div className="flex justify-center items-center gap-4 pt-2">
+      {/* PAGINACIÓN */}
+      <div className="flex justify-between items-center gap-4 pt-2">
         <button 
           disabled={pagina === 1} 
           onClick={() => setPagina(pagina - 1)} 
-          className="px-4 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:hover:bg-slate-100 text-slate-600 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
+          className="btn-pagination"
         >
           Anterior
         </button>
-        <span className="text-xs font-bold text-slate-400">Pág {pagina}</span>
+
+        <span className="text-xs font-bold text-slate-400">Pág {pagina} de {totalPaginas}</span>
+
         <button 
-          disabled={paginados.length < itemsPorPagina && (pagina * itemsPorPagina) >= datosFiltrados.length} 
+          disabled={pagina >= totalPaginas} 
           onClick={() => setPagina(pagina + 1)} 
-          className="px-4 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:hover:bg-slate-100 text-slate-600 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
+          className="btn-pagination"
         >
           Siguiente
         </button>
       </div>
 
+      {/* MODALES */}
       {editando && (
         <ModalEditarAsistencia 
           asistencia={editando} 

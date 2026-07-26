@@ -1,15 +1,10 @@
+// src/components/personas/modales/ModalEditarPersona.tsx
+
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../../../lib/supabase';
-
-interface Persona {
-  id: string;
-  nombre: string;
-  celular: string | null;
-  referencia_invitado: string | null;
-  genero: string | null;       // Nuevo
-  observaciones: string | null; // Nuevo
-}
+import { Persona } from '../../../types/persona';
+import { IconEdit } from '../../common/Icons';
 
 interface ModalEditarPersonaProps {
   persona: Persona;
@@ -19,12 +14,29 @@ interface ModalEditarPersonaProps {
 
 export default function ModalEditarPersona({ persona, onClose, onGuardado }: ModalEditarPersonaProps) {
   const [guardandoCambios, setGuardandoCambios] = useState(false);
+
+  // Extrae el nombre omitiendo los prefijos de referencia comunes
+  const obtenerNombreLimpio = (ref: string | null | undefined) => {
+    if (!ref) return '';
+    return ref.replace(/^(Hno\(a\)\.|Hno\.|Vis\.)\s*/i, '').trim();
+  };
+
+  // Determina el tipo de referencia si no existe explícitamente en BD
+  const obtenerTipoInicial = (): 'miembro' | 'visita' => {
+    if (persona.tipo_referencia) return persona.tipo_referencia;
+    if (persona.referencia_invitado?.toLowerCase().startsWith('vis.')) return 'visita';
+    return 'miembro';
+  };
+
+  const [tipoReferencia, setTipoReferencia] = useState<'miembro' | 'visita'>(obtenerTipoInicial());
+  const [nombreReferencia, setNombreReferencia] = useState(obtenerNombreLimpio(persona.referencia_invitado));
+
   const [datosFormulario, setDatosFormulario] = useState({
     nombre: persona.nombre,
     celular: persona.celular || '',
-    referencia_invitado: persona.referencia_invitado || '',
-    genero: persona.genero || '',     // Inicializado
-    observaciones: persona.observaciones || '' // Inicializado
+    parentesco: persona.parentesco || '',
+    genero: persona.genero || '',
+    observaciones: persona.observaciones || ''
   });
 
   const guardarEdicion = async (e: React.FormEvent) => {
@@ -32,14 +44,27 @@ export default function ModalEditarPersona({ persona, onClose, onGuardado }: Mod
     if (!datosFormulario.nombre.trim()) return;
 
     setGuardandoCambios(true);
+
+    // Formatear la referencia anexando el prefijo correspondiente
+    let referenciaFinal = nombreReferencia.trim();
+    if (referenciaFinal) {
+      const prefijo = tipoReferencia === 'miembro' ? 'Hno(a).' : 'Vis.';
+      const tienePrefijo = /^(hno\.|hno\(a\)\.|vis\.)/i.test(referenciaFinal);
+      if (!tienePrefijo) {
+        referenciaFinal = `${prefijo} ${referenciaFinal}`;
+      }
+    }
+
     const { error } = await supabase
       .from('personas')
       .update({
         nombre: datosFormulario.nombre.trim(),
         celular: datosFormulario.celular.trim() || null,
-        referencia_invitado: datosFormulario.referencia_invitado.trim() || null,
-        genero: datosFormulario.genero || null,         // Guardado
-        observaciones: datosFormulario.observaciones.trim() || null // Guardado
+        referencia_invitado: referenciaFinal || null,
+        parentesco: datosFormulario.parentesco.trim() || null,
+        tipo_referencia: tipoReferencia,
+        genero: datosFormulario.genero || null,
+        observaciones: datosFormulario.observaciones.trim() || null
       })
       .eq('id', persona.id);
 
@@ -53,50 +78,128 @@ export default function ModalEditarPersona({ persona, onClose, onGuardado }: Mod
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md bg-white rounded-xl p-6 shadow-xl">
+    <div className="modal-overlay">
+      <div className="modal-container-sm">
         
-        <div className="flex justify-between items-start">
-          <div className="space-y-1">
-            <h3 className="text-[16px] font-bold text-slate-900 uppercase tracking-tight">Modificar Información</h3>
+        {/* Encabezado */}
+        <div className="flex justify-between items-center pb-2 border-b border-slate-100">
+          <div className="flex items-center gap-2">
+            <span className="w-6 h-6 flex items-center justify-center bg-blue-50 text-blue-600 rounded-lg">
+              <IconEdit className="w-3.5 h-3.5" />
+            </span>
+            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-tight">Editar Información</h3>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1.5 bg-slate-50 hover:bg-slate-100 rounded-xl transition font-bold cursor-pointer">✕</button>
+          <button 
+            type="button" 
+            onClick={onClose} 
+            className="btn-close-modal"
+          >
+            ✕
+          </button>
         </div>
 
-        <form onSubmit={guardarEdicion} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block">Nombre Completo</label>
-            <input type="text" required value={datosFormulario.nombre} onChange={(e) => setDatosFormulario({...datosFormulario, nombre: e.target.value})} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 uppercase transition" />
+        <form onSubmit={guardarEdicion} className="space-y-3">
+          <div>
+            <label className="form-label">Nombre *</label>
+            <input 
+              type="text" 
+              required 
+              value={datosFormulario.nombre} 
+              onChange={(e) => setDatosFormulario({ ...datosFormulario, nombre: e.target.value })} 
+              className="form-input uppercase" 
+            />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block">Género</label>
-              <select value={datosFormulario.genero} onChange={(e) => setDatosFormulario({...datosFormulario, genero: e.target.value})} className="w-full px-3 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 transition">
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="form-label">Género</label>
+              <select 
+                value={datosFormulario.genero} 
+                onChange={(e) => setDatosFormulario({ ...datosFormulario, genero: e.target.value })} 
+                className="form-select"
+              >
                 <option value="">Seleccionar...</option>
                 <option value="femenino">Femenino</option>
                 <option value="masculino">Masculino</option>
               </select>
             </div>
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block">Celular</label>
-              <input type="text" value={datosFormulario.celular} onChange={(e) => setDatosFormulario({...datosFormulario, celular: e.target.value})} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 transition" />
+            <div>
+              <label className="form-label">Celular</label>
+              <input 
+                type="text" 
+                value={datosFormulario.celular} 
+                onChange={(e) => setDatosFormulario({ ...datosFormulario, celular: e.target.value })} 
+                className="form-input" 
+              />
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block">Invitado Por</label>
-            <input type="text" value={datosFormulario.referencia_invitado} onChange={(e) => setDatosFormulario({...datosFormulario, referencia_invitado: e.target.value})} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 uppercase transition" />
+          {/* Sección de referencia y parentesco */}
+          <div className="form-section-box">
+            <span className="block text-[9px] font-extrabold text-slate-600 uppercase tracking-wider">
+              Información de Referencia
+            </span>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="form-label-sm">Tipo Referencia</label>
+                <select
+                  value={tipoReferencia}
+                  onChange={(e) => setTipoReferencia(e.target.value as 'miembro' | 'visita')}
+                  className="form-select-nested"
+                >
+                  <option value="miembro">👤 Miembro (Hno(a).)</option>
+                  <option value="visita">👥 Visita (Vis.)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="form-label-sm">Parentesco</label>
+                <input 
+                  type="text"
+                  placeholder="Ej: Esposo, Madre"
+                  value={datosFormulario.parentesco} 
+                  onChange={(e) => setDatosFormulario({ ...datosFormulario, parentesco: e.target.value.toUpperCase() })} 
+                  className="form-input-nested uppercase" 
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="form-label-sm">Nombre de Referencia</label>
+              <input 
+                type="text" 
+                placeholder={tipoReferencia === 'miembro' ? 'Ej: Armando Maldonado' : 'Ej: Dianiris Adarraga'}
+                value={nombreReferencia} 
+                onChange={(e) => setNombreReferencia(e.target.value.toUpperCase())} 
+                className="form-input-nested uppercase" 
+              />
+            </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block">Observaciones</label>
-            <textarea value={datosFormulario.observaciones} onChange={(e) => setDatosFormulario({...datosFormulario, observaciones: e.target.value})} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 transition min-height: 80px" placeholder="Notas adicionales..." />
+          <div>
+            <label className="form-label">Observaciones</label>
+            <textarea 
+              value={datosFormulario.observaciones} 
+              onChange={(e) => setDatosFormulario({ ...datosFormulario, observaciones: e.target.value })} 
+              className="form-input min-h-[50px] resize-none" 
+              placeholder="Notas adicionales..." 
+            />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <button type="button" onClick={onClose} className="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-xs rounded-xl transition cursor-pointer">Cancelar</button>
-            <button type="submit" disabled={guardandoCambios} className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold text-xs rounded-xl transition shadow-md cursor-pointer">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button 
+              type="button" 
+              onClick={onClose} 
+              className="btn-secondary"
+            >
+              Cancelar
+            </button>
+            <button 
+              type="submit" 
+              disabled={guardandoCambios} 
+              className="btn-primary"
+            >
               {guardandoCambios ? 'Guardando...' : 'Guardar Cambios'}
             </button>
           </div>
