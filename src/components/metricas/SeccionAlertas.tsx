@@ -18,11 +18,11 @@ export default function SeccionAlertas({ alertas }: Props) {
         item.nombre.toLowerCase().includes(busquedaAlerta.toLowerCase()) ||
         (item.celular && item.celular.includes(busquedaAlerta));
 
-      // 2. Condición principal: ≥ 20 asistencias en el año Y ≥ 60 días de ausencia (2 meses)
-      const tiene20oMasAsistencias = item.total_asistencias_historico >= 20;
-      const ausenteDosMeses = item.dias_ausente >= 30;
+      // 2. Condición principal: ≥ 10 asistencias en el año Y ≥ 30 días de ausencia (1 mes)
+      const tiene10oMasAsistencias = item.total_asistencias_historico >= 10;
+      const ausenteUnMes = item.dias_ausente >= 30;
 
-      return matchBusqueda && tiene20oMasAsistencias && ausenteDosMeses;
+      return matchBusqueda && tiene10oMasAsistencias && ausenteUnMes;
     });
   }, [alertas, busquedaAlerta]);
 
@@ -35,7 +35,7 @@ export default function SeccionAlertas({ alertas }: Props) {
             🚨 Alerta Alta Fidelidad en Riesgo ({alertasFiltradas.length})
           </h3>
           <p className="text-[10px] text-slate-400 font-medium mt-0.5">
-            Personas con ≥ 20 asistencias en el último año sin asistir hace 2 meses o más
+            Personas con 10 o mas asistencias en el último año sin asistir hace más de 1 mes
           </p>
         </div>
 
@@ -53,7 +53,7 @@ export default function SeccionAlertas({ alertas }: Props) {
       {alertasFiltradas.length === 0 ? (
         <div className="py-8 text-center bg-slate-50 rounded-2xl border border-slate-100">
           <p className="text-xs font-bold text-slate-500">
-            🎉 ¡Excelente! No hay personas de alta asistencia ausentes en los últimos 2 meses.
+            🎉 ¡Excelente! No hay personas de alta asistencia ausentes en el último mes.
           </p>
         </div>
       ) : (
