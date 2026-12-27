@@ -2,7 +2,7 @@
 
 import { Persona } from '../../types/persona';
 import { calcularAsistenciasMes, calcularAsistenciasAnio, obtenerUltimaAsistencia, esActivo } from '../../utils/asistenciaUtils';
-
+import { estadoConfirmacionCelular } from '../../utils/confirmacionCelular';
 interface Props {
   persona: Persona;
   columnasVisibles: Record<string, boolean>;
@@ -15,7 +15,8 @@ export function FilaPersonaTabla({ persona, columnasVisibles, onSeleccionar }: P
   const ultimaAsisLabel = obtenerUltimaAsistencia(persona.asistencias);
   const activo = esActivo(persona.asistencias);
   const esVisita = persona.tipo_referencia === 'visita' || persona.referencia_invitado?.toLowerCase().startsWith('vis.');
-
+  const estadoCel = estadoConfirmacionCelular(persona.celular_confirmado_en);
+  
   return (
     <tr className="table-row-interactive">
       {/* Nombre */}
@@ -54,6 +55,25 @@ export function FilaPersonaTabla({ persona, columnasVisibles, onSeleccionar }: P
         </td>
       )}
 
+      {columnasVisibles.confirmacionCelular && (
+        <td className="table-cell-body whitespace-nowrap">
+          <span
+            className={
+              estadoCel.requiereConfirmacion
+                ? 'text-amber-700 font-bold'
+                : 'text-emerald-700 font-semibold'
+            }
+            title={
+              persona.celular_confirmado_en
+                ? `Última confirmación: ${persona.celular_confirmado_en}`
+                : 'Nunca confirmado'
+            }
+          >
+            {estadoCel.etiqueta}
+          </span>
+        </td>
+      )}
+
       {/* Referencia y Parentesco */}
       {columnasVisibles.referencia && (
         <td className="table-cell-body whitespace-nowrap">
@@ -75,6 +95,17 @@ export function FilaPersonaTabla({ persona, columnasVisibles, onSeleccionar }: P
           ) : (
             <span className="text-slate-300">—</span>
           )}
+        </td>
+      )}
+
+      {columnasVisibles.observaciones && (
+        <td className="table-cell-body text-slate-600">
+          <div
+            className="min-w-0 max-w-[200px] truncate"
+            title={persona.observaciones || ''}
+          >
+            {persona.observaciones || '—'}
+          </div>
         </td>
       )}
 

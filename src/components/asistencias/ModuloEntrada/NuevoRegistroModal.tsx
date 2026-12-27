@@ -68,6 +68,7 @@ export default function NuevoRegistroModal({ isOpen, onClose, onSuccess }: Nuevo
         .insert([{ 
           nombre: nombre.trim().toUpperCase(), 
           celular: celular.trim(), 
+          celular_confirmado_en: celular.trim() ? fechaRegistro : null,
           referencia_invitado: referenciaFinal || null,
           parentesco: parentesco.trim() || null,
           tipo_referencia: tipoReferencia

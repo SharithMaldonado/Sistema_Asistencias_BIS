@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { TarjetaFaltantes } from './TarjetaFaltantes';
 import { ItemResultadoPersona } from './ItemResultadoPersona';
+import { estadoConfirmacionCelular } from '../../../utils/confirmacionCelular';
 
 interface ControlAsistenciaProps {
   onNotificacion: (texto: string, tipo: string) => void;
@@ -34,6 +35,13 @@ export default function ControlAsistencia({
 
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const [confirmacionPendiente, setConfirmacionPendiente] = useState<{
+    persona: any;
+    fecha: string;
+  } | null>(null);
+  const [celularEdicion, setCelularEdicion] = useState('');
+  const [guardandoConfirmacion, setGuardandoConfirmacion] = useState(false);
+
   // Debounce de búsqueda
   useEffect(() => {
     const textoBuscado = busqueda.trim();
@@ -46,7 +54,7 @@ export default function ControlAsistencia({
       setCargando(true);
       const { data, error } = await supabase
         .from('personas')
-        .select('id, nombre, celular, referencia_invitado, bautizado')
+        .select('id, nombre, celular, celular_confirmado_en, referencia_invitado, bautizado')
         .ilike('nombre', `%${textoBuscado}%`)
         .limit(10);
 
@@ -69,6 +77,16 @@ export default function ControlAsistencia({
     setPersonaFaltante(null);
     setNuevoCelular('');
     setNuevaReferencia('');
+    setConfirmacionPendiente(null);
+    setCelularEdicion('');
+  };
+
+  const obtenerFechaLocalIso = () => {
+    const hoy = new Date();
+    const y = hoy.getFullYear();
+    const m = String(hoy.getMonth() + 1).padStart(2, '0');
+    const d = String(hoy.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
   };
 
   const procesarRegistroAsistencia = async (personaId: string, nombre: string, fechaFinal: string) => {
@@ -89,8 +107,7 @@ export default function ControlAsistencia({
   };
 
   const solicitarAsistencia = (persona: any, fechaAUsar?: string) => {
-    const hoyDefault = new Date().toISOString().split('T')[0];
-    const fechaFinal = fechaAUsar || hoyDefault;
+    const fechaFinal = fechaAUsar || obtenerFechaLocalIso();
 
     const faltaCelular = !persona.celular?.trim();
     const faltaReferencia = !persona.referencia_invitado?.trim();
@@ -103,7 +120,41 @@ export default function ControlAsistencia({
       return;
     }
 
+    const estadoCel = estadoConfirmacionCelular(persona.celular_confirmado_en ?? null);
+    if (estadoCel.requiereConfirmacion) {
+      setConfirmacionPendiente({ persona, fecha: fechaFinal });
+      setCelularEdicion(persona.celular || '');
+      return;
+    }
+
     procesarRegistroAsistencia(persona.id, persona.nombre, fechaFinal);
+  };
+
+  const confirmarCelularYRegistrar = async (actualizarNumero: boolean) => {
+    if (!confirmacionPendiente) return;
+    setGuardandoConfirmacion(true);
+
+    const hoy = obtenerFechaLocalIso();
+    const updates: Record<string, any> = { celular_confirmado_en: hoy };
+    if (actualizarNumero) {
+      updates.celular = celularEdicion.trim() || null;
+    }
+
+    const { error } = await supabase
+      .from('personas')
+      .update(updates)
+      .eq('id', confirmacionPendiente.persona.id);
+
+    setGuardandoConfirmacion(false);
+
+    if (error) {
+      onNotificacion('No se pudo actualizar la confirmación del celular.', 'error');
+      return;
+    }
+
+    const { persona, fecha } = confirmacionPendiente;
+    setConfirmacionPendiente(null);
+    await procesarRegistroAsistencia(persona.id, persona.nombre, fecha);
   };
 
   const guardarFaltantesYRegistrar = async () => {
@@ -111,7 +162,10 @@ export default function ControlAsistencia({
     setGuardandoFaltantes(true);
 
     const updates: Record<string, any> = {};
-    if (nuevoCelular.trim()) updates.celular = nuevoCelular.trim();
+    if (nuevoCelular.trim()) {
+      updates.celular = nuevoCelular.trim();
+      updates.celular_confirmado_en = obtenerFechaLocalIso();
+    }
     if (nuevaReferencia.trim()) updates.referencia_invitado = nuevaReferencia.trim().toUpperCase();
 
     if (Object.keys(updates).length > 0) {
@@ -161,8 +215,81 @@ export default function ControlAsistencia({
         {cargando && <span className="absolute right-4 top-3.5 text-slate-400 text-xs font-semibold animate-pulse">Buscando...</span>}
       </div>
 
-      {/* Tarjeta de Faltantes o Lista de Resultados */}
-      {personaFaltante ? (
+      {/* Confirmación de Celular, Faltantes o Lista de Resultados */}
+      {confirmacionPendiente ? (
+        <div className="w-full max-w-lg bg-amber-50/80 border border-amber-200 rounded-2xl p-4 space-y-3 z-20">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-extrabold text-amber-900 uppercase">
+                Confirmar celular — {confirmacionPendiente.persona.nombre}
+              </p>
+              <p className="text-[11px] text-amber-800 mt-0.5">
+                {estadoConfirmacionCelular(confirmacionPendiente.persona.celular_confirmado_en ?? null).etiqueta}
+                {confirmacionPendiente.persona.celular_confirmado_en
+                  ? ` · Última vez: ${confirmacionPendiente.persona.celular_confirmado_en}`
+                  : ' · Sin confirmación previa'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setConfirmacionPendiente(null)}
+              className="text-xs font-bold text-amber-700 hover:text-amber-950"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold text-amber-900 uppercase mb-1">
+              Número registrado
+            </label>
+            <input
+              type="text"
+              value={celularEdicion}
+              onChange={(e) => setCelularEdicion(e.target.value)}
+              placeholder="Sin celular"
+              className="filtro-input w-full !bg-white text-xs"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              disabled={guardandoConfirmacion}
+              onClick={() =>
+                procesarRegistroAsistencia(
+                  confirmacionPendiente.persona.id,
+                  confirmacionPendiente.persona.nombre,
+                  confirmacionPendiente.fecha
+                )
+              }
+              className="btn-secondary text-xs px-3 py-1.5"
+            >
+              Solo registrar
+            </button>
+
+            {celularEdicion.trim() !== (confirmacionPendiente.persona.celular || '').trim() && (
+              <button
+                type="button"
+                disabled={guardandoConfirmacion}
+                onClick={() => confirmarCelularYRegistrar(true)}
+                className="btn-primary text-xs px-3 py-1.5"
+              >
+                Actualizar y confirmar
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={guardandoConfirmacion}
+              onClick={() => confirmarCelularYRegistrar(false)}
+              className="btn-emerald text-xs px-3 py-1.5"
+            >
+              Confirmar hoy
+            </button>
+          </div>
+        </div>
+      ) : personaFaltante ? (
         <TarjetaFaltantes
           persona={personaFaltante}
           fecha={fechaPendiente}
@@ -195,7 +322,7 @@ export default function ControlAsistencia({
       )}
 
       {/* Mensaje Sin Resultados */}
-      {busqueda.trim().length >= 2 && resultados.length === 0 && !cargando && !personaFaltante && (
+      {busqueda.trim().length >= 2 && resultados.length === 0 && !cargando && !personaFaltante && !confirmacionPendiente && (
         <div className="w-full max-w-lg text-center py-3 px-4 bg-amber-50/60 border border-amber-100 rounded-xl text-xs font-medium text-amber-700 z-10">
           ⚠️ No se encontró ninguna persona con ese nombre.
         </div>

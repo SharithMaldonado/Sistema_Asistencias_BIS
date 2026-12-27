@@ -12,7 +12,7 @@ import { Persona } from '../../types/persona';
 import { IconDownload, IconReload } from '../common/Icons';
 
 const COLUMNAS_DEFAULT = {
-  estado: true, genero: true, celular: true, referencia: true, mes: true, anio: true, ultima: true
+  estado: true, genero: true, celular: true, confirmacionCelular: true, referencia: true, observaciones: true, mes: true, anio: true, ultima: true
 };
 
 export default function ListaPersonas() {
@@ -50,7 +50,7 @@ export default function ListaPersonas() {
     setCargandoPersonas(true);
     const { data, error } = await supabase
       .from('personas')
-      .select('id, nombre, celular, referencia_invitado, parentesco, tipo_referencia, genero, bautizado, asistencias (id, fecha)');
+      .select('id, nombre, celular, celular_confirmado_en, referencia_invitado, parentesco, tipo_referencia, genero, bautizado, observaciones, asistencias (id, fecha)');
 
     if (!error && data) {
       const personasCargadas = data as unknown as Persona[];
@@ -148,7 +148,9 @@ export default function ListaPersonas() {
               {columnasVisibles.estado && <th onClick={() => alternarOrden('estado')} className="table-header-cell">Estado {orden.col === 'estado' ? (orden.asc ? '▲' : '▼') : ''}</th>}
               {columnasVisibles.genero && <th onClick={() => alternarOrden('genero')} className="table-header-cell">Género {orden.col === 'genero' ? (orden.asc ? '▲' : '▼') : ''}</th>}
               {columnasVisibles.celular && <th onClick={() => alternarOrden('celular')} className="table-header-cell">Celular {orden.col === 'celular' ? (orden.asc ? '▲' : '▼') : ''}</th>}
+              {columnasVisibles.confirmacionCelular && (<th onClick={() => alternarOrden('celular_confirmado_en')} className="table-header-cell">Conf. Cel {orden.col === 'celular_confirmado_en' ? (orden.asc ? '▲' : '▼') : ''}</th>)}
               {columnasVisibles.referencia && <th onClick={() => alternarOrden('referencia_invitado')} className="table-header-cell">Referencia {orden.col === 'referencia_invitado' ? (orden.asc ? '▲' : '▼') : ''}</th>}
+              {columnasVisibles.observaciones && <th onClick={() => alternarOrden('observaciones')} className="table-header-cell">Observaciones {orden.col === 'observaciones' ? (orden.asc ? '▲' : '▼') : ''}</th>}
               {columnasVisibles.mes && <th onClick={() => alternarOrden('mes')} className="table-header-cell-center">Mes {orden.col === 'mes' ? (orden.asc ? '▲' : '▼') : ''}</th>}
               {columnasVisibles.anio && <th onClick={() => alternarOrden('anio')} className="table-header-cell-center">Año {orden.col === 'anio' ? (orden.asc ? '▲' : '▼') : ''}</th>}
               {columnasVisibles.ultima && <th onClick={() => alternarOrden('ultima')} className="table-header-cell-right">Última {orden.col === 'ultima' ? (orden.asc ? '▲' : '▼') : ''}</th>}

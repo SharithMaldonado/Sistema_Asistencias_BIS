@@ -8,12 +8,19 @@ import FiltrosAsistencia from './FiltrosAsistencia';
 import { descargarComoExcel } from '../../utils/exportarAsistenciasExcel';
 import { AsistenciaRegistro, FiltroFecha } from '../../types/asistencia';
 
+type CampoOrden = 'fecha' | 'nombre';
+type DireccionOrden = 'asc' | 'desc';
+
 export default function ListaAsistencias() {
   const [asistencias, setAsistencias] = useState<AsistenciaRegistro[]>([]);
   const [busqueda, setBusqueda] = useState('');
   const [editando, setEditando] = useState<AsistenciaRegistro | null>(null);
   const [eliminando, setEliminando] = useState<AsistenciaRegistro | null>(null);
-  
+  const [orden, setOrden] = useState<{ campo: CampoOrden; direccion: DireccionOrden }>({
+    campo: 'fecha',
+    direccion: 'desc',
+  });
+
   const [pagina, setPagina] = useState(1);
   const itemsPorPagina = 10;
 
@@ -29,7 +36,22 @@ export default function ListaAsistencias() {
 
   useEffect(() => {
     setPagina(1);
-  }, [busqueda, fechaFiltro]);
+  }, [busqueda, fechaFiltro, orden]);
+
+  const alternarOrden = (campo: CampoOrden) => {
+    setOrden((prev) => {
+      if (prev.campo === campo) {
+        return {
+          campo,
+          direccion: prev.direccion === 'asc' ? 'desc' : 'asc',
+        };
+      }
+      return {
+        campo,
+        direccion: campo === 'nombre' ? 'asc' : 'desc',
+      };
+    });
+  };
 
   const cargarDatos = async () => {
     const todasLasAsistencias: AsistenciaRegistro[] = [];
@@ -92,9 +114,9 @@ export default function ListaAsistencias() {
     };
   };
 
-  // Filtrado flexible con Tokenización de palabras
+  // Filtrado flexible con Tokenización de palabras + Ordenamiento
   const datosFiltrados = useMemo(() => {
-    return asistencias.filter((item) => {
+    const filtrados = asistencias.filter((item) => {
       const query = busqueda.toLowerCase().trim();
       let nombreMatch = true;
 
@@ -111,10 +133,38 @@ export default function ListaAsistencias() {
 
       return nombreMatch && anioMatch && mesMatch && diaMatch;
     });
-  }, [asistencias, busqueda, fechaFiltro]);
+
+    return [...filtrados].sort((a, b) => {
+      let comparacion = 0;
+
+      if (orden.campo === 'nombre') {
+        const nombreA = (a.personas?.nombre || '').trim();
+        const nombreB = (b.personas?.nombre || '').trim();
+        comparacion = nombreA.localeCompare(nombreB, 'es', { sensitivity: 'base' });
+      } else {
+        comparacion = a.fecha.localeCompare(b.fecha);
+      }
+
+      if (comparacion === 0) {
+        comparacion =
+          orden.campo === 'nombre'
+            ? b.fecha.localeCompare(a.fecha)
+            : (a.personas?.nombre || '').localeCompare(b.personas?.nombre || '', 'es', {
+                sensitivity: 'base',
+              });
+      }
+
+      return orden.direccion === 'asc' ? comparacion : -comparacion;
+    });
+  }, [asistencias, busqueda, fechaFiltro, orden]);
 
   const totalPaginas = Math.ceil(datosFiltrados.length / itemsPorPagina) || 1;
   const paginados = datosFiltrados.slice((pagina - 1) * itemsPorPagina, pagina * itemsPorPagina);
+
+  const indicadorOrden = (campo: CampoOrden) => {
+    if (orden.campo !== campo) return '';
+    return orden.direccion === 'asc' ? '▲' : '▼';
+  };
 
   return (
     <div className="w-full max-w-5xl mx-auto bg-white rounded-3xl border border-slate-100 p-4 sm:p-8 shadow-sm space-y-6 transition-all duration-300">
@@ -152,8 +202,28 @@ export default function ListaAsistencias() {
         <table className="w-full min-w-full text-left border-collapse table-auto">
           <thead>
             <tr className="table-header-row">
-              <th className="py-3 px-2.5 sm:px-4 w-32">Fecha</th>
-              <th className="py-3 px-2.5 sm:px-4">Persona</th>
+              <th className="py-3 px-2.5 sm:px-4 w-36">
+                <button
+                  type="button"
+                  onClick={() => alternarOrden('fecha')}
+                  className="inline-flex items-center gap-1.5 hover:text-slate-950 transition cursor-pointer select-none"
+                  title="Ordenar por fecha"
+                >
+                  <span>Fecha</span>
+                  <span className="text-[10px] opacity-80">{indicadorOrden('fecha')}</span>
+                </button>
+              </th>
+              <th className="py-3 px-2.5 sm:px-4">
+                <button
+                  type="button"
+                  onClick={() => alternarOrden('nombre')}
+                  className="inline-flex items-center gap-1.5 hover:text-slate-950 transition cursor-pointer select-none"
+                  title="Ordenar por nombre (A-Z / Z-A)"
+                >
+                  <span>Persona</span>
+                  <span className="text-[10px] opacity-80">{indicadorOrden('nombre')}</span>
+                </button>
+              </th>
               <th className="py-3 px-2.5 sm:px-4 text-right w-28 sm:w-36">Acciones</th>
             </tr>
           </thead>

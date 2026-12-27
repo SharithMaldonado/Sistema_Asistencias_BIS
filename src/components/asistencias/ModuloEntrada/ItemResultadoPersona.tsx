@@ -1,6 +1,7 @@
 // src/components/asistencias/ModuloEntrada/ItemResultadoPersona.tsx
 
 import { Persona } from '../../../types/persona';
+import { estadoConfirmacionCelular } from '../../../utils/confirmacionCelular';
 
 interface PersonaItemProps {
   persona: Persona;
@@ -19,6 +20,8 @@ export function ItemResultadoPersona({
   onFechaChange,
   onSolicitar
 }: PersonaItemProps) {
+  const estadoCel = estadoConfirmacionCelular(persona.celular_confirmado_en ?? null);
+
   return (
     <div className="flex flex-col p-3 hover:bg-slate-50 rounded-xl transition border border-transparent hover:border-slate-100">
       <div className="flex items-center justify-between gap-3">
@@ -28,6 +31,11 @@ export function ItemResultadoPersona({
           <p className="text-[11px] text-slate-400">
             {persona.celular || 'Sin celular'} {persona.referencia_invitado ? `• Ref: ${persona.referencia_invitado}` : ''}
           </p>
+          {estadoCel.requiereConfirmacion && (
+            <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+              {estadoCel.etiqueta}
+            </span>
+          )}
         </div>
 
         {/* ACCIONES */}

@@ -69,16 +69,24 @@ jobs:
           node-version: 22
 
       - name: Instalar Java / JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'zulu'
           java-version: '17'
 
-      - name: Instalar Android SDK
+      - name: Configurar entorno Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '11.0'
+          accept-android-sdk-licenses: true
 
       - name: Instalar NDK de Android
-        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "ndk;26.1.10909125"
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          fi
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools" "ndk;26.1.10909125"
 
       # Compilamos únicamente para procesadores ARM de celulares (ahorra ~4 GB de disco)
       - name: Instalar Targets de Rust para Android

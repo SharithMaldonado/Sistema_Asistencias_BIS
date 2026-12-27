@@ -10,6 +10,7 @@ export interface Persona {
   tipo_referencia?: 'miembro' | 'visita' | null;
   genero?: string | null;
   observaciones?: string | null;
+  celular_confirmado_en?: string | null;
   bautizado?: boolean;
   asistencias?: Asistencia[];
 }
